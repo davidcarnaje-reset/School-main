@@ -7,6 +7,22 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  build: {
+    chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'icons': ['lucide-react'],
+          'charts': ['recharts'],
+          'excel': ['exceljs', 'xlsx'],
+          'pdf': ['jspdf', 'jspdf-autotable', 'html2canvas'],
+          'maps': ['leaflet', 'react-leaflet'],
+          'ocr': ['tesseract.js']
+        }
+      }
+    }
+  },
   server: {
     allowedHosts: [
       '.ngrok-free.dev' // Ligtas pa rin ang ngrok tunnel mo

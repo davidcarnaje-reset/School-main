@@ -16,7 +16,15 @@ import schoolRoutes from './routes/schoolRoutes.js';
 import guidanceRoutes from './routes/guidanceRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
 import employeePortalRoutes from './routes/employeePortalRoutes.js';
+import itRoutes from './routes/itRoutes.js';
 import { getPublicPromotions } from './controllers/admin/promotion.js';
+import {
+  securityHeaders,
+  compressResponse,
+  authRateLimiter,
+  apiRateLimiter,
+  verifyApiAuth
+} from './middleware/security.js';
 
 // I-load ang environment variables
 import path from 'path';
@@ -28,14 +36,18 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const app = express();
+app.disable('x-powered-by');
 
-// Global Middlewares
+// Global Middlewares (Security, Compression & Multi-Tenant)
+app.use(securityHeaders);
+app.use(compressResponse);
 app.use(cors({
-  origin: '*', // Pwede nating higpitan ito kapag production na sa Vercel
+  origin: '*',
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-school-id']
 }));
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
+app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 
 // Global multi-tenant school extractor middleware
 app.use((req, res, next) => {
@@ -43,6 +55,10 @@ app.use((req, res, next) => {
   req.school_id = schoolId ? parseInt(schoolId, 10) : 1;
   next();
 });
+
+// Rate limiting & JWT API Protection
+app.use('/api/auth', authRateLimiter);
+app.use('/api', apiRateLimiter, verifyApiAuth);
 
 // =======================================================
 // [ ROUTE MAPPER: IMIMITATE NATIN ANG ATING PHP FOLDER TREE ]
@@ -98,6 +114,9 @@ app.use('/api/health', healthRoutes);
 
 // 7.9. Employee Payroll & Self-Service Portal
 app.use('/api/employee-portal', employeePortalRoutes);
+
+// 7.10. IT Operations & Infrastructure Portal
+app.use('/api/it', itRoutes);
 
 // 8. Health & Utility Endpoints (for Vercel)
 app.use('/api/test', smokeTestRoutes);

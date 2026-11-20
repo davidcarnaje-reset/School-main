@@ -35,7 +35,11 @@ export const AuthProvider = ({ children }) => {
     if (schoolId) {
       config.headers['x-school-id'] = schoolId;
     }
-    const token = sessionStorage.getItem('token') || localStorage.getItem('token');
+    const token =
+      sessionStorage.getItem('sms_token') ||
+      sessionStorage.getItem('token') ||
+      localStorage.getItem('sms_token') ||
+      localStorage.getItem('token');
     if (token) {
       config.headers['Authorization'] = `Bearer ${token}`;
     }
@@ -43,6 +47,36 @@ export const AuthProvider = ({ children }) => {
   }, (error) => {
     return Promise.reject(error);
   });
+
+  // Handle expired/invalid JWT sessions cleanly
+  useEffect(() => {
+    const resInterceptor = axios.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        if (error?.response?.status === 401 && !window.isLoggingOut) {
+          const hasStoredSession =
+            sessionStorage.getItem('token') ||
+            sessionStorage.getItem('sms_token') ||
+            localStorage.getItem('token') ||
+            localStorage.getItem('sms_token');
+          if (hasStoredSession) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('sms_token');
+            localStorage.removeItem('user');
+            sessionStorage.removeItem('token');
+            sessionStorage.removeItem('sms_token');
+            sessionStorage.removeItem('user');
+            setUser(null);
+            if (!window.location.pathname.includes('/login') && window.location.pathname !== '/') {
+              window.location.href = '/login';
+            }
+          }
+        }
+        return Promise.reject(error);
+      }
+    );
+    return () => axios.interceptors.response.eject(resInterceptor);
+  }, []);
 
   const fetchBranding = async (schoolId) => {
     try {

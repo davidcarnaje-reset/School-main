@@ -234,6 +234,9 @@ pool.on('error', (err) => {
         await pool.query(`ALTER TABLE employees ADD COLUMN ${colDef}`);
       } catch (e) {}
     }
+    try {
+      await pool.query("ALTER TABLE employees MODIFY COLUMN salary_type VARCHAR(50) NOT NULL DEFAULT 'Monthly'");
+    } catch (e) {}
 
     // 5. Add adviser_id and adviser_name to sections table if missing
     try {

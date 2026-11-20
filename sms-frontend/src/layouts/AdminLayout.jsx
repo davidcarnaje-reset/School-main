@@ -8,7 +8,7 @@ import {
   Library, Award, ChevronLeft, ChevronRight, MapPin,
   Bell, Megaphone, Banknote, FileCheck2, Image, Globe, Compass, School,
   Server, Shield, LifeBuoy, Zap, FileSpreadsheet, Building, Package, Wrench, Key, Sliders,
-  Laptop, HelpCircle, BarChart2, Activity, ShieldAlert, Lock,
+  Laptop, Monitor, HelpCircle, BarChart2, Activity, ShieldAlert, Lock,
   UserCheck, FolderOpen, AlertCircle, CheckCircle2, Heart, Trash2,
   Calendar, Clock, Sparkles, Printer, Plus, LayoutGrid, ChevronDown, ChevronUp
 } from 'lucide-react';
@@ -159,7 +159,9 @@ const AdminLayout = () => {
     it: [
       { type: 'header', label: 'IT System Modules' },
       { icon: <LayoutDashboard size={20} />, label: 'Dashboard', path: '/it/dashboard' },
+      { icon: <Monitor size={20} />, label: 'Live Ticket Monitor', path: '/it/monitor' },
       { icon: <LifeBuoy size={20} />, label: 'Help Desk / Tickets', path: '/it/helpdesk', module: 'helpdesk' },
+      { icon: <FileText size={20} />, label: 'My Tickets', path: '/it/my-tickets' },
       { icon: <Package size={20} />, label: 'Hardware Inventory', path: '/it/inventory', module: 'inventory' },
       { icon: <Laptop size={20} />, label: 'Asset Borrowing', path: '/it/borrowing', module: 'borrowing' },
       { icon: <Wrench size={20} />, label: 'System Maintenance', path: '/it/maintenance', module: 'maintenance' },

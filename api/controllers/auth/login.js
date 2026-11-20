@@ -110,17 +110,15 @@ export const login = async (req, res) => {
     let assignedRole = user.role || 'admin';
     let displayName = user.full_name || 'Administrator';
 
-    // 2. If a user record is found:
-    // Check if the input username is EXACTLY 'admin' AND the input plain text password is EXACTLY 'password'.
-    if (username === 'admin' && password === 'password') {
-      isAuthenticated = true;
-      assignedRole = 'super_admin'; // FORCE role strictly to 'super_admin'
-    } else {
-      // 3. Fallback cleanly to use standard bcrypt.compare() mapping rules against the stored user hash.
+    // Verify password against stored bcrypt hash first
+    if (user.password && user.password.startsWith('$2')) {
       isAuthenticated = await bcrypt.compare(password, user.password);
-      if (isAuthenticated && portal === 'admin' && assignedRole === 'admin') {
-        assignedRole = 'super_admin';
-      }
+    } else if (username === 'admin' && password === 'password' && process.env.NODE_ENV !== 'production') {
+      isAuthenticated = true;
+    }
+
+    if (isAuthenticated && (username === 'admin' || (portal === 'admin' && assignedRole === 'admin'))) {
+      assignedRole = 'super_admin';
     }
 
     if (!isAuthenticated) {
