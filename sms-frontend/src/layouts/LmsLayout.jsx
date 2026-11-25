@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
+import { evaluateStudentLmsAccess } from '../utils/lmsGatekeeper';
 
 const LmsLayout = () => {
   const { user, branding, API_BASE_URL, getLogoUrl } = useAuth();
@@ -25,7 +26,38 @@ const LmsLayout = () => {
   const [studentLevel, setStudentLevel] = useState('unknown'); 
   const [activeCategory, setActiveCategory] = useState('all'); 
   
+  const [lmsAccessChecked, setLmsAccessChecked] = useState(false);
+  const [lmsAllowed, setLmsAllowed] = useState(true);
   const [isNavVisible, setIsNavVisible] = useState(true);
+
+  // Gatekeeper: Block direct URL access to /lms/* if student is Pending / Unpaid
+  useEffect(() => {
+    let active = true;
+    const verifyLmsAccess = async () => {
+      if (!user) return;
+      try {
+        const res = await axios.get(`${API_BASE_URL}/student/get_students.php`);
+        const allStudents = res.data?.students || [];
+        const allItems = res.data?.billing_items || [];
+        const myId = user?.student_id || user?.username || user?.id;
+        const myData = allStudents.find(s =>
+          (myId && String(s.student_id).toLowerCase() === String(myId).toLowerCase()) ||
+          (user?.email && String(s.email).toLowerCase() === String(user.email).toLowerCase())
+        );
+        const access = evaluateStudentLmsAccess(myData, allItems);
+        if (!active) return;
+        setLmsAllowed(access.isUnlocked);
+        setLmsAccessChecked(true);
+        if (!access.isUnlocked) {
+          navigate('/student/lms', { replace: true });
+        }
+      } catch (err) {
+        if (active) setLmsAccessChecked(true);
+      }
+    };
+    verifyLmsAccess();
+    return () => { active = false; };
+  }, [user, API_BASE_URL, navigate]);
   const [isScrolled, setIsScrolled] = useState(false); 
   const lastScrollY = useRef(0);
 

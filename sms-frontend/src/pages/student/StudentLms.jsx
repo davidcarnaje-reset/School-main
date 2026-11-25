@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { evaluateStudentLmsAccess } from '../../utils/lmsGatekeeper';
 
 const StudentLms = () => {
   const { user, branding, API_BASE_URL } = useAuth();
@@ -55,36 +56,19 @@ const StudentLms = () => {
       
       if (myData) {
         // --- GATEKEEPER LOGIC ---
+        const access = evaluateStudentLmsAccess(myData, billingItems);
         const totalAmount = parseFloat(myData.total_amount || 0);
-        const totalPaidOverall = parseFloat(myData.paid_amount || 0);
-        const isPaidFull = totalPaidOverall >= (totalAmount - 1); 
-        const isPartial = totalPaidOverall > 0 && totalPaidOverall < totalAmount;
-        
-        myData.computedPaymentStatus = isPaidFull ? 'Fully Paid' : isPartial ? 'Partial Payment' : 'Unpaid';
-        myData.remainingBalance = Math.max(0, totalAmount - totalPaidOverall);
-
-        const tuitionItem = billingItems.find(item => 
-            item.billing_id === myData.billing_id && 
-            (item.item_name.toLowerCase().includes("tuition") || item.item_name.toLowerCase().includes("tf"))
+        const tuitionItem = billingItems.find(item =>
+          parseInt(item.billing_id, 10) === parseInt(myData.billing_id, 10) &&
+          item.item_name && (item.item_name.toLowerCase().includes("tuition") || item.item_name.toLowerCase().includes("tf"))
         );
-
-        const totalTuitionPrice = tuitionItem ? parseFloat(tuitionItem.amount) : (totalAmount * 0.7); 
-        const actualTuitionPaid = tuitionItem ? parseFloat(tuitionItem.paid_amount) : totalPaidOverall;
-        const tuitionThreshold = totalTuitionPrice * 0.5; 
-
-        const isValidStatus = ["Enrolled", "Assessed"].includes((myData.enrollment_status || "").trim());
-        const hasPaidThreshold = actualTuitionPaid >= (tuitionThreshold - 1);
-        const isOfficiallyPaid = myData.computedPaymentStatus === 'Partial Payment' || myData.computedPaymentStatus === 'Fully Paid';
-
-        if (isValidStatus && (hasPaidThreshold || isOfficiallyPaid)) {
-          myData.isLmsLocked = false;
-          myData.neededForUnlock = 0;
-        } else {
-          myData.isLmsLocked = true;
-          myData.neededForUnlock = Math.max(0, tuitionThreshold - actualTuitionPaid);
-        }
-
-        myData.displayTuition = totalTuitionPrice; 
+        const totalTuitionPrice = tuitionItem ? parseFloat(tuitionItem.amount) : (totalAmount * 0.7);
+        const actualTuitionPaid = tuitionItem ? parseFloat(tuitionItem.paid_amount) : parseFloat(myData.paid_amount || 0);
+        myData.computedPaymentStatus = access.paymentStatus;
+        myData.remainingBalance = access.remainingBalance;
+        myData.isLmsLocked = !access.isUnlocked;
+        myData.neededForUnlock = access.isUnlocked ? 0 : Math.max(0, access.tuitionThreshold - actualTuitionPaid);
+        myData.displayTuition = totalTuitionPrice;
         myData.actualTuitionPaid = actualTuitionPaid;
         setStudentData(myData);
 

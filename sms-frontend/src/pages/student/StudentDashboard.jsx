@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { evaluateStudentLmsAccess } from '../../utils/lmsGatekeeper';
 
 const StudentDashboard = () => {
   const { user, branding, API_BASE_URL } = useAuth();
@@ -35,23 +36,10 @@ const StudentDashboard = () => {
 
       if (myData) {
         // --- Compute LMS Lock Logic ---
-        const totalAmount = parseFloat(myData.total_amount || 0);
-        const paidAmount = parseFloat(myData.paid_amount || 0);
-        myData.remainingBalance = Math.max(0, totalAmount - paidAmount);
-        
-        const isPaid = paidAmount >= totalAmount && totalAmount > 0;
-        
-        const tuitionItem = allItems.find(item => 
-          parseInt(item.billing_id) === parseInt(myData.billing_id) && 
-          item.item_name && item.item_name.toLowerCase().includes('tuition')
-        );
-        
-        const actualTuitionPaid = tuitionItem ? parseFloat(tuitionItem.paid_amount || 0) : 0;
-        const tuitionAmount = tuitionItem ? parseFloat(tuitionItem.amount || 0) : 0;
-        const tuitionThreshold = tuitionAmount > 0 ? (tuitionAmount * 0.5) : (totalAmount * 0.5);
-
-        myData.isLmsActive = isPaid || (tuitionAmount > 0 && actualTuitionPaid >= tuitionThreshold) || paidAmount >= tuitionThreshold;
-        myData.tuitionThreshold = tuitionThreshold;
+        const access = evaluateStudentLmsAccess(myData, allItems);
+        myData.remainingBalance = access.remainingBalance;
+        myData.isLmsActive = access.isUnlocked;
+        myData.tuitionThreshold = access.tuitionThreshold;
 
         setStudentData(myData);
 
@@ -140,7 +128,11 @@ const StudentDashboard = () => {
           </div>
           <h3 className="text-lg font-black text-slate-800 mb-1">LMS Classroom</h3>
           <p className="text-xs text-slate-500 font-medium mb-4 line-clamp-2">
-            {studentData?.isLmsActive ? "Access your learning modules and assignments." : `Pay ₱${studentData?.tuitionThreshold?.toLocaleString()} to unlock LMS features.`}
+            {studentData?.isLmsActive
+              ? "Access your learning modules and assignments."
+              : studentData?.tuitionThreshold > 0
+                ? `Pay ₱${studentData.tuitionThreshold.toLocaleString()} to unlock LMS features.`
+                : "Complete your enrollment and tuition payment to unlock LMS features."}
           </p>
           <button 
             onClick={() => studentData?.isLmsActive ? navigate('/lms/dashboard') : navigate('/student/accounting')}
