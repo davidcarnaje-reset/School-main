@@ -30,9 +30,10 @@ export default defineConfig({
     proxy: {
       '/api': {
         // 🚀 DYNAMIC PORT ALIGNMENT: Direkta nang nakaturo sa Node.js Engine mo!
-        target: 'http://localhost:5000',
+        target: 'http://127.0.0.1:5000',
         changeOrigin: true,
-        // Alisin na natin ang rewrite para hindi na niya hanapin si /sms-api
+        timeout: 60000,
+        proxyTimeout: 60000,
         rewrite: (path) => path
       }
     }
