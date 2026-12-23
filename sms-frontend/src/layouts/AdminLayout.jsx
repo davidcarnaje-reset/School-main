@@ -157,17 +157,19 @@ const AdminLayout = () => {
       { icon: <BarChart2 size={20} />, label: 'HR Analytics Reports', path: '/hr/reports', module: 'reports' }
     ],
     it: [
-      { type: 'header', label: 'IT System Modules' },
+      { type: 'header', label: 'Overview & Ticketing' },
       { icon: <LayoutDashboard size={20} />, label: 'Dashboard', path: '/it/dashboard' },
       { icon: <Monitor size={20} />, label: 'Live Ticket Monitor', path: '/it/monitor' },
       { icon: <LifeBuoy size={20} />, label: 'Help Desk / Tickets', path: '/it/helpdesk', module: 'helpdesk' },
       { icon: <FileText size={20} />, label: 'My Tickets', path: '/it/my-tickets' },
+      { icon: <HelpCircle size={20} />, label: 'User Support', path: '/it/support', module: 'support' },
+      { type: 'header', label: 'Assets & Infrastructure' },
       { icon: <Package size={20} />, label: 'Hardware Inventory', path: '/it/inventory', module: 'inventory' },
       { icon: <Laptop size={20} />, label: 'Asset Borrowing', path: '/it/borrowing', module: 'borrowing' },
-      { icon: <Wrench size={20} />, label: 'System Maintenance', path: '/it/maintenance', module: 'maintenance' },
       { icon: <Layers size={20} />, label: 'Software Licenses', path: '/it/software', module: 'software' },
       { icon: <Activity size={20} />, label: 'Network Monitoring', path: '/it/network', module: 'network' },
-      { icon: <HelpCircle size={20} />, label: 'User Support', path: '/it/support', module: 'support' },
+      { icon: <Wrench size={20} />, label: 'System Maintenance', path: '/it/maintenance', module: 'maintenance' },
+      { type: 'header', label: 'Reports & Security' },
       { icon: <Megaphone size={20} />, label: 'Announcements', path: '/it/announcements', module: 'announcements' },
       { icon: <BarChart2 size={20} />, label: 'IT Reports', path: '/it/reports', module: 'reports' },
       { icon: <Shield size={20} />, label: 'Audit Security Logs', path: '/it/audits', module: 'audits' }

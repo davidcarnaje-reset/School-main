@@ -56,10 +56,10 @@ const poolConfig = {
   waitForConnections: true,
   connectionLimit: 10,
   maxIdle: 10,
-  idleTimeout: 60000,
+  idleTimeout: 30000,
   queueLimit: 0,
   enableKeepAlive: true,
-  keepAliveInitialDelay: 10000
+  keepAliveInitialDelay: 5000
 };
 
 // Always apply SSL if connecting to TiDB Cloud or if DB_SSL_CA is defined
@@ -71,7 +71,28 @@ if (host.includes('tidbcloud.com') || process.env.DB_SSL_CA) {
 }
 
 const pool = mysql.createPool(poolConfig);
-pool.on('connection', (c) => { c.query("SET time_zone = '+08:00'"); });
+pool.on('connection', (c) => {
+  c.on('error', (err) => {
+    console.warn('⚠️ [DB CONNECTION RESET]', err.code || err.message);
+  });
+  c.query("SET time_zone = '+08:00'", () => {});
+});
+
+// Auto-retry transient socket resets (ECONNRESET / PROTOCOL_CONNECTION_LOST) after idle periods
+const RETRYABLE_ERRORS = new Set(['ECONNRESET', 'PROTOCOL_CONNECTION_LOST', 'EPIPE', 'ETIMEDOUT']);
+for (const method of ['query', 'execute']) {
+  const orig = pool[method].bind(pool);
+  pool[method] = async (...args) => {
+    try {
+      return await orig(...args);
+    } catch (err) {
+      if (RETRYABLE_ERRORS.has(err?.code)) {
+        return await orig(...args);
+      }
+      throw err;
+    }
+  };
+}
 
 (async () => {
   try {

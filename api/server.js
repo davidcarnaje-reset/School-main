@@ -13,3 +13,10 @@ const server = app.listen(PORT, () => {
 // Prevent premature keep-alive socket closes causing ECONNRESET behind Vite/proxies
 server.keepAliveTimeout = 65000;
 server.headersTimeout = 66000;
+
+process.on('uncaughtException', (err) => {
+    console.error('⚠️ [SERVER UNCAUGHT EXCEPTION]', err?.code || err?.message);
+});
+process.on('unhandledRejection', (reason) => {
+    console.error('⚠️ [SERVER UNHANDLED REJECTION]', reason?.code || reason?.message || reason);
+});

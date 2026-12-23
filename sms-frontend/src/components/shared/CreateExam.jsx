@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import {
   Plus, Trash2, ArrowLeft, Save, CheckCircle2, Circle, School, AlignLeft,
   ShieldAlert, ShieldCheck, Clock, RefreshCw, Maximize2, Copy, EyeOff,
-  CheckSquare, Square, ListOrdered, Type, HelpCircle, X
+  CheckSquare, Square, ListOrdered, Type, HelpCircle, X, Sparkles
 } from 'lucide-react';
 import axios from 'axios';
 import { getTeacherLevel } from '../../utils/gradingUtils';
@@ -127,23 +127,81 @@ const CreateExam = () => {
   };
 
   // ─── Question Handlers ──────────────────────────────────────────────────
-  const addQuestion = () => {
+  const addQuestionWithType = (qType = 'multiple_choice') => {
     const newId = Date.now();
-    setQuestions([
-      ...questions,
-      {
-        id: newId,
-        type: 'multiple_choice',
-        text: '',
-        points: 1,
-        choices: ['', '', '', ''],
-        correctChoiceIndex: 0,
-        correctChoiceIndices: [0],
-        correctAnswer: ''
-      }
-    ]);
+    const base = {
+      id: newId,
+      type: qType,
+      text: '',
+      points: qType === 'enumeration' ? 3 : qType === 'essay' ? 5 : 1,
+      choices:
+        qType === 'true_false'
+          ? ['True', 'False']
+          : qType === 'enumeration'
+          ? ['', '', '']
+          : qType === 'identification' || qType === 'fill_blank'
+          ? ['']
+          : ['', '', '', ''],
+      correctChoiceIndex: 0,
+      correctChoiceIndices: [0],
+      correctAnswer: ''
+    };
+    setQuestions((prev) => [...prev, base]);
     setActiveQuestionId(newId);
   };
+
+  const addQuestion = () => addQuestionWithType('multiple_choice');
+
+  const applyPreset = (presetKey) => {
+    const presets = {
+      seatwork: {
+        category: 'seatwork',
+        time_limit_minutes: 15,
+        max_attempts: 1,
+        anti_cheat: { enabled: false, require_fullscreen: false, detect_tab_switch: false, max_warnings: 3, block_copy_paste: false, shuffle_questions: true }
+      },
+      quiz: {
+        category: 'quiz',
+        time_limit_minutes: 30,
+        max_attempts: 2,
+        anti_cheat: { enabled: true, require_fullscreen: false, detect_tab_switch: true, max_warnings: 3, block_copy_paste: true, shuffle_questions: true }
+      },
+      exam: {
+        category: 'exam',
+        time_limit_minutes: 60,
+        max_attempts: 1,
+        anti_cheat: { enabled: true, require_fullscreen: true, detect_tab_switch: true, max_warnings: 2, block_copy_paste: true, shuffle_questions: true }
+      },
+      activity: {
+        category: 'activity',
+        time_limit_minutes: 0,
+        max_attempts: 3,
+        anti_cheat: { enabled: false, require_fullscreen: false, detect_tab_switch: false, max_warnings: 3, block_copy_paste: false, shuffle_questions: false }
+      }
+    };
+    const chosen = presets[presetKey];
+    if (!chosen) return;
+    setExamDetails((prev) => ({
+      ...prev,
+      category: chosen.category,
+      time_limit_minutes: chosen.time_limit_minutes,
+      max_attempts: chosen.max_attempts,
+      anti_cheat: { ...prev.anti_cheat, ...chosen.anti_cheat }
+    }));
+  };
+
+  const TITLE_SUGGESTIONS = {
+    quiz: ['Quiz #1: Short Check', 'Long Quiz: Chapter Review', 'Summative Quiz'],
+    exam: ['1st Quarter Periodical Examination', 'Midterm Examination', 'Final Quarter Exam'],
+    seatwork: ['Seatwork #1: Practice Drill', 'In-Class Concept Exercise'],
+    activity: ['Interactive Learning Activity', 'Guided Practice Activity']
+  };
+
+  const INSTRUCTION_SUGGESTIONS = [
+    'Read each question carefully and choose the best answer.',
+    'Do not switch tabs or exit fullscreen while taking this assessment.',
+    'Review all your answers before submitting. Highest score is recorded.'
+  ];
 
   const duplicateQuestion = (questionToCopy, e) => {
     e.preventDefault();
@@ -558,8 +616,48 @@ const CreateExam = () => {
           </div>
         </div>
 
+        {/* Quick Setup Presets */}
+        <div style={{
+          background: 'linear-gradient(to right, #f8fafc, #eef2ff)',
+          border: '1px solid #e0e7ff',
+          borderRadius: '0.85rem',
+          padding: '0.85rem 1rem',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: '0.5rem'
+        }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.72rem', fontWeight: 800, color: '#4338ca', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '0.25rem' }}>
+            <Sparkles size={14} /> Quick Presets:
+          </span>
+          {[
+            { key: 'seatwork', label: '⚡ 15-Min Seatwork' },
+            { key: 'quiz', label: '📝 Formative Quiz (2 Tries)' },
+            { key: 'exam', label: '🏆 Strict Quarterly Exam' },
+            { key: 'activity', label: '📋 Practice Activity (3 Tries)' }
+          ].map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              onClick={() => applyPreset(p.key)}
+              style={{
+                padding: '0.35rem 0.75rem',
+                borderRadius: '999px',
+                border: '1px solid #c7d2fe',
+                background: 'white',
+                color: '#3730a3',
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
         {/* Title & Instructions */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           <input
             type="text"
             placeholder={
@@ -572,6 +670,26 @@ const CreateExam = () => {
             onChange={(e) => setExamDetails({ ...examDetails, title: e.target.value })}
             className="gf-title-input header-jakarta"
           />
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem' }}>
+            <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b' }}>Suggestions:</span>
+            {(TITLE_SUGGESTIONS[examDetails.category || 'exam'] || TITLE_SUGGESTIONS.exam).map((sug) => (
+              <button
+                key={sug}
+                type="button"
+                onClick={() => setExamDetails((prev) => ({
+                  ...prev,
+                  title: selectedClass?.subject_code ? `${selectedClass.subject_code} — ${sug}` : sug
+                }))}
+                style={{
+                  padding: '0.22rem 0.65rem', borderRadius: '999px', border: '1px solid #e2e8f0',
+                  background: '#f8fafc', color: '#475569', fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer'
+                }}
+              >
+                + {sug}
+              </button>
+            ))}
+          </div>
+
           <textarea
             placeholder="General instructions or directions for students (Optional)"
             value={examDetails.description}
@@ -579,6 +697,25 @@ const CreateExam = () => {
             className="gf-desc-input"
             style={{ minHeight: '75px' }}
           />
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem' }}>
+            <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b' }}>Quick Instructions:</span>
+            {INSTRUCTION_SUGGESTIONS.map((ins, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setExamDetails((prev) => ({
+                  ...prev,
+                  description: prev.description ? `${prev.description}\n${ins}` : ins
+                }))}
+                style={{
+                  padding: '0.22rem 0.65rem', borderRadius: '999px', border: '1px solid #e2e8f0',
+                  background: '#f8fafc', color: '#475569', fontSize: '0.7rem', fontWeight: 600, cursor: 'pointer'
+                }}
+              >
+                + {ins.slice(0, 38)}...
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* ─── ANTI-CHEAT POLICY & PROCTORING SETTINGS ─── */}
@@ -1101,20 +1238,41 @@ const CreateExam = () => {
 
       <div ref={bottomRef} style={{ height: '20px' }}></div>
 
-      {/* ─── FLOATING FOOTER ACTIONS ─── */}
+      {/* ─── FLOATING FOOTER ACTIONS & QUICK QUESTION TYPES ─── */}
       <div style={{
         position: 'sticky', bottom: '16px', zIndex: 20,
-        display: 'flex', justifyContent: 'center', gap: '0.75rem',
+        display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem',
         flexWrap: 'wrap',
         marginTop: '2rem', padding: '0.85rem 1.25rem',
-        background: 'rgba(255,255,255,0.92)', backdropFilter: 'blur(20px)',
-        borderRadius: '1.25rem', border: '1px solid rgba(255,255,255,0.9)',
+        background: 'rgba(255,255,255,0.94)', backdropFilter: 'blur(20px)',
+        borderRadius: '1.25rem', border: '1px solid rgba(226,232,240,0.9)',
         boxShadow: '0 15px 40px rgba(0,0,0,0.12)'
       }}>
-        <button type="button" className="btn-glass btn-add" onClick={addQuestion}>
-          <Plus size={20} strokeWidth={2.5} />
-          <span>Add Question</span>
-        </button>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem' }}>
+          <button type="button" className="btn-glass btn-add" onClick={addQuestion}>
+            <Plus size={18} strokeWidth={2.5} />
+            <span>Multiple Choice</span>
+          </button>
+          {[
+            { type: 'true_false', label: '+ True/False' },
+            { type: 'identification', label: '+ Identification' },
+            { type: 'enumeration', label: '+ Enumeration' },
+            { type: 'essay', label: '+ Essay' }
+          ].map((qt) => (
+            <button
+              key={qt.type}
+              type="button"
+              onClick={() => addQuestionWithType(qt.type)}
+              style={{
+                padding: '0.5rem 0.8rem', borderRadius: '0.75rem',
+                border: '1px solid #cbd5e1', background: '#f8fafc',
+                color: '#334155', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer'
+              }}
+            >
+              {qt.label}
+            </button>
+          ))}
+        </div>
 
         <button type="button" className="btn-glass btn-save" onClick={handleSaveExam} disabled={isSubmitting}>
           <Save size={20} />

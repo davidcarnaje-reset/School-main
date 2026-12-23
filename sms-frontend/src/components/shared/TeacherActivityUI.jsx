@@ -351,6 +351,18 @@ export const CreateActivityModal = ({
                 <div className="input-with-icon"><BookOpen size={18} className="input-icon" />
                   <input required type="text" className="glass-input-modern" placeholder="e.g. Chapter 1 Essay" value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} />
                 </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.45rem' }}>
+                  {['Reflection Essay', 'Handwritten Worksheet (Photo)', 'Performance Task: Video Link', 'Seatwork Notebook Check'].map(sug => (
+                    <button
+                      key={sug}
+                      type="button"
+                      onClick={() => setFormData(prev => ({ ...prev, title: sug }))}
+                      style={{ fontSize: '0.7rem', fontWeight: 700, padding: '0.2rem 0.55rem', borderRadius: '999px', border: '1px solid #cbd5e1', background: '#fff', color: '#475569', cursor: 'pointer' }}
+                    >
+                      + {sug}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="glass-input-group">
                 <label className="glass-label">Grading Category</label>
@@ -371,11 +383,45 @@ export const CreateActivityModal = ({
                 <div className="input-with-icon"><Hash size={18} className="input-icon" />
                   <input required type="number" min="1" className="glass-input-modern" placeholder="100" value={formData.max_score} onChange={e => setFormData({ ...formData, max_score: e.target.value })} />
                 </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', marginTop: '0.4rem' }}>
+                  {[10, 20, 30, 50, 100].map(pts => (
+                    <button
+                      key={pts}
+                      type="button"
+                      onClick={() => setFormData(prev => ({ ...prev, max_score: pts }))}
+                      style={{ fontSize: '0.7rem', fontWeight: 700, padding: '0.18rem 0.5rem', borderRadius: '0.5rem', border: String(formData.max_score) === String(pts) ? `1.5px solid ${themeColor}` : '1px solid #cbd5e1', background: '#fff', color: '#334155', cursor: 'pointer' }}
+                    >
+                      {pts} pts
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="glass-input-group">
                 <label className="glass-label">Due Date <span style={{fontWeight: 400, textTransform: 'none', color: '#94a3b8'}}>(Optional)</span></label>
                 <div className="input-with-icon"><Calendar size={18} className="input-icon" />
                   <input type="date" className="glass-input-modern" value={formData.due_date || ''} onChange={e => setFormData({ ...formData, due_date: e.target.value })} />
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', marginTop: '0.4rem' }}>
+                  {[
+                    { label: 'Today', days: 0 },
+                    { label: 'Tomorrow', days: 1 },
+                    { label: '+3 Days', days: 3 },
+                    { label: '+1 Week', days: 7 }
+                  ].map(d => (
+                    <button
+                      key={d.label}
+                      type="button"
+                      onClick={() => {
+                        const dt = new Date();
+                        dt.setDate(dt.getDate() + d.days);
+                        const iso = dt.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+                        setFormData(prev => ({ ...prev, due_date: iso }));
+                      }}
+                      style={{ fontSize: '0.7rem', fontWeight: 700, padding: '0.18rem 0.5rem', borderRadius: '0.5rem', border: '1px solid #cbd5e1', background: '#fff', color: '#334155', cursor: 'pointer' }}
+                    >
+                      {d.label}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
@@ -386,6 +432,22 @@ export const CreateActivityModal = ({
               <div className="input-with-icon align-top">
                 <AlignLeft size={18} className="input-icon" style={{ top: '1rem' }} />
                 <textarea className="glass-input-modern" placeholder="Enter specific instructions for the students..." value={formData.description || ''} onChange={e => setFormData({ ...formData, description: e.target.value })} style={{ minHeight: '90px', resize: 'vertical' }} />
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.45rem' }}>
+                {[
+                  'Take a clear photo of your handwritten work on paper and upload it here.',
+                  'Submit your Google Docs / Drive link with sharing set to Anyone with the link.',
+                  'Upload your performance video link (YouTube / Google Drive) before the deadline.'
+                ].map((ins, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setFormData(prev => ({ ...prev, description: prev.description ? `${prev.description}\n${ins}` : ins }))}
+                    style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.2rem 0.55rem', borderRadius: '999px', border: '1px solid #cbd5e1', background: '#fff', color: '#475569', cursor: 'pointer' }}
+                  >
+                    + {ins.slice(0, 42)}...
+                  </button>
+                ))}
               </div>
             </div>
           </div>

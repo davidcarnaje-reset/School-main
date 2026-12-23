@@ -17,6 +17,8 @@ import guidanceRoutes from './routes/guidanceRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
 import employeePortalRoutes from './routes/employeePortalRoutes.js';
 import itRoutes from './routes/itRoutes.js';
+import custodianRoutes from './routes/custodianRoutes.js';
+import hrRoutes from './routes/hrRoutes.js';
 import { getPublicPromotions } from './controllers/admin/promotion.js';
 import {
   securityHeaders,
@@ -117,6 +119,12 @@ app.use('/api/employee-portal', employeePortalRoutes);
 
 // 7.10. IT Operations & Infrastructure Portal
 app.use('/api/it', itRoutes);
+
+// 7.11. Property Custodian Portal
+app.use('/api/custodian', custodianRoutes);
+
+// 7.12. HR Modules (Benefits, Disciplinary, Training)
+app.use('/api/hr', hrRoutes);
 
 // 8. Health & Utility Endpoints (for Vercel)
 app.use('/api/test', smokeTestRoutes);

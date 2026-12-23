@@ -130,7 +130,7 @@ export const login = async (req, res) => {
 
     const isAllowed = 
       (portal === 'admin' && assignedRole === 'super_admin') ||
-      (portal === 'staff' && ['admin', 'registrar', 'cashier', 'teacher', 'hr', 'it', 'school_admin', 'custodian'].includes(assignedRole));
+      (portal === 'staff' && ['admin', 'registrar', 'cashier', 'teacher', 'hr', 'it', 'school_admin', 'custodian', 'guidance', 'nurse'].includes(assignedRole));
 
     if (!isAllowed) {
       return res.status(403).json({

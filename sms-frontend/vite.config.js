@@ -1,6 +1,9 @@
+import http from 'node:http'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+
+const noKeepAliveAgent = new http.Agent({ keepAlive: false })
 
 export default defineConfig({
   plugins: [
@@ -32,6 +35,7 @@ export default defineConfig({
         // 🚀 DYNAMIC PORT ALIGNMENT: Direkta nang nakaturo sa Node.js Engine mo!
         target: 'http://127.0.0.1:5000',
         changeOrigin: true,
+        agent: noKeepAliveAgent,
         timeout: 60000,
         proxyTimeout: 60000,
         rewrite: (path) => path
